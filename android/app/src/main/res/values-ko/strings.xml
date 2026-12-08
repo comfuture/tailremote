@@ -28,6 +28,8 @@
     <string name="control_off">꺼짐. 뷰어는 화면만 볼 수 있습니다. 접근성 설정에서 TailRemote를 켜세요.</string>
     <string name="action_accessibility">접근성 설정 열기</string>
 
+    <string name="show_cursor">뷰어의 마우스 포인터를 이 화면에 표시</string>
+
     <string name="section_audio">소리</string>
     <string name="audio_on">뷰어가 미디어 소리를 켤 수 있습니다.</string>
     <string name="audio_off">미디어 소리를 뷰어에게 보내려면 오디오 녹음을 허용하세요.</string>

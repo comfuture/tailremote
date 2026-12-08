@@ -64,6 +64,11 @@ on networks you do not trust.
 | Alt+Tab / Meta+Tab | Recents |
 | Volume keys | Volume |
 
+While the viewer's mouse moves, the device shows a translucent circle where a click would touch
+(stronger while the button is held), and hides it a few seconds after the mouse stops. Turn it
+off with **Show the viewer's mouse pointer on this screen** in the app. Android cannot exclude a
+single window from screen capture, so the circle is also visible in the viewer's video.
+
 `Cmd`+letter is sent as `Ctrl`+letter, so copy, paste and select-all work from a Mac.
 
 On Android 13+ keys go through the accessibility input-method connection and behave like a
@@ -83,6 +88,7 @@ app/src/main/java/com/tailremote/android/
   media/AudioStreamer.kt     Playback capture -> Opus
   input/InputService.kt      Accessibility service: pointer, wheel, pinch
   input/TouchInjector.kt     Continued-stroke gesture queue
+  input/CursorOverlay.kt     On-screen circle at the viewer's mouse position
   input/KeyInjector.kt       Keys and text
   host/Host.kt               /api routes, same contract as the desktop hosts
   host/Session.kt            One viewer
@@ -105,7 +111,7 @@ app/src/main/java/com/tailremote/android/
 
 ## Verification status
 
-Verified on an API 36 emulator with Chrome as the viewer: authentication, video, audio packets,
+Verified on an API 36 emulator and a Galaxy S24+ with Chrome as the viewer: authentication, video, audio packets,
 late-joining viewers on a still screen, tap, drag, fling, scroll, pinch, Back, text and key
 entry. Not yet exercised: rotation while streaming, file upload, the Android 8-12 keyboard
-fallback, and physical devices.
+fallback.

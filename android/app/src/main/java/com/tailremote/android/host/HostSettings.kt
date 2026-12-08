@@ -5,7 +5,7 @@ import android.os.Build
 import android.provider.Settings
 import com.tailremote.android.net.DirectNetwork
 
-/** Persisted host preferences: listener port, passcode, and stream resolution cap. */
+/** Persisted host preferences: listener port, passcode, stream resolution cap, and cursor. */
 class HostSettings(context: Context) {
     private val appContext = context.applicationContext
     private val prefs = appContext.getSharedPreferences("host", Context.MODE_PRIVATE)
@@ -33,6 +33,11 @@ class HostSettings(context: Context) {
     var maxLongSide: Int
         get() = prefs.getInt("maxLongSide", 1920).coerceIn(640, 4096)
         set(value) = prefs.edit().putInt("maxLongSide", value).apply()
+
+    /** Draw an arrow on the device where the viewer's mouse is. */
+    var showCursor: Boolean
+        get() = prefs.getBoolean("showCursor", true)
+        set(value) = prefs.edit().putBoolean("showCursor", value).apply()
 
     val deviceName: String
         get() {

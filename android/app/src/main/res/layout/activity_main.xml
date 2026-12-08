@@ -91,6 +91,13 @@
             android:layout_height="wrap_content"
             android:text="@string/action_accessibility" />
 
+        <CheckBox
+            android:id="@+id/showCursor"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/show_cursor" />
+
         <TextView
             style="?android:attr/listSeparatorTextViewStyle"
             android:layout_width="match_parent"
