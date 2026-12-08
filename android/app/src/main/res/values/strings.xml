@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TailRemote</string>
+    <string name="accessibility_label">TailRemote remote control</string>
+    <string name="accessibility_description">Lets a viewer you have given your TailRemote passcode control this device: taps, swipes, scrolling, Back/Home and typing. TailRemote does not read or store screen content through this service.</string>
+
+    <string name="status_stopped">Not sharing</string>
+    <string name="status_running">Sharing this screen</string>
+    <plurals name="status_viewers">
+        <item quantity="one">%d viewer connected</item>
+        <item quantity="other">%d viewers connected</item>
+    </plurals>
+    <string name="action_start">Start sharing</string>
+    <string name="action_stop">Stop sharing</string>
+    <string name="start_failed">Could not start sharing: %s</string>
+
+    <string name="section_connect">Connect from a browser</string>
+    <string name="connect_hint">Open one of these links on another device on the same Tailscale network, VPN or Wi-Fi. The link contains the passcode.</string>
+    <string name="connect_hint_stopped">Start sharing to get a link.</string>
+    <string name="no_network">No usable network address. Connect to Wi-Fi or Tailscale.</string>
+    <string name="action_copy">Copy</string>
+    <string name="action_share">Share</string>
+    <string name="copied">Link copied</string>
+    <string name="passcode">Passcode: %s</string>
+    <string name="action_rotate">New passcode</string>
+    <string name="rotated">Passcode changed. Existing links no longer work.</string>
+
+    <string name="section_control">Remote control</string>
+    <string name="control_on">Enabled. Viewers can tap, scroll and type.</string>
+    <string name="control_off">Off. Viewers can watch but not control. Enable TailRemote under Accessibility.</string>
+    <string name="action_accessibility">Open accessibility settings</string>
+
+    <string name="section_audio">Sound</string>
+    <string name="audio_on">Viewers can turn on media sound.</string>
+    <string name="audio_off">Allow audio recording to send media sound to viewers.</string>
+    <string name="audio_unsupported">Sending sound needs Android 10 or newer.</string>
+    <string name="action_audio">Allow sound</string>
+
+    <string name="section_quality">Stream resolution</string>
+    <string name="quality_hint">Longest side of the video. Applies the next time sharing starts.</string>
+    <string name="quality_native">Native</string>
+
+    <string name="notification_channel">Screen sharing</string>
+    <string name="notification_title">TailRemote is sharing your screen</string>
+</resources>

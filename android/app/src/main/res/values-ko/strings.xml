@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessibility_label">TailRemote 원격 제어</string>
+    <string name="accessibility_description">TailRemote 암호를 알려준 뷰어가 이 기기를 제어할 수 있게 합니다: 탭, 스와이프, 스크롤, 뒤로/홈, 텍스트 입력. TailRemote는 이 서비스로 화면 내용을 읽거나 저장하지 않습니다.</string>
+
+    <string name="status_stopped">공유 중지됨</string>
+    <string name="status_running">이 화면을 공유하는 중</string>
+    <plurals name="status_viewers">
+        <item quantity="other">뷰어 %d명 연결됨</item>
+    </plurals>
+    <string name="action_start">공유 시작</string>
+    <string name="action_stop">공유 중지</string>
+    <string name="start_failed">공유를 시작할 수 없습니다: %s</string>
+
+    <string name="section_connect">브라우저에서 연결</string>
+    <string name="connect_hint">같은 Tailscale 네트워크, VPN 또는 Wi-Fi에 있는 다른 기기에서 아래 링크를 여세요. 링크에 암호가 포함되어 있습니다.</string>
+    <string name="connect_hint_stopped">공유를 시작하면 링크가 표시됩니다.</string>
+    <string name="no_network">사용할 수 있는 네트워크 주소가 없습니다. Wi-Fi 또는 Tailscale에 연결하세요.</string>
+    <string name="action_copy">복사</string>
+    <string name="action_share">공유</string>
+    <string name="copied">링크를 복사했습니다</string>
+    <string name="passcode">암호: %s</string>
+    <string name="action_rotate">새 암호</string>
+    <string name="rotated">암호를 변경했습니다. 기존 링크는 더 이상 동작하지 않습니다.</string>
+
+    <string name="section_control">원격 제어</string>
+    <string name="control_on">사용 중. 뷰어가 탭, 스크롤, 입력을 할 수 있습니다.</string>
+    <string name="control_off">꺼짐. 뷰어는 화면만 볼 수 있습니다. 접근성 설정에서 TailRemote를 켜세요.</string>
+    <string name="action_accessibility">접근성 설정 열기</string>
+
+    <string name="section_audio">소리</string>
+    <string name="audio_on">뷰어가 미디어 소리를 켤 수 있습니다.</string>
+    <string name="audio_off">미디어 소리를 뷰어에게 보내려면 오디오 녹음을 허용하세요.</string>
+    <string name="audio_unsupported">소리 전송은 Android 10 이상에서 지원됩니다.</string>
+    <string name="action_audio">소리 허용</string>
+
+    <string name="section_quality">스트림 해상도</string>
+    <string name="quality_hint">영상의 긴 변 길이입니다. 다음에 공유를 시작할 때 적용됩니다.</string>
+    <string name="quality_native">원본</string>
+
+    <string name="notification_channel">화면 공유</string>
+    <string name="notification_title">TailRemote가 화면을 공유하는 중입니다</string>
+</resources>
