@@ -65,7 +65,9 @@ object DirectNetwork {
                 val o = addr.address.map { it.toInt() and 0xff }
                 if (o[0] == 127 || (o[0] == 169 && o[1] == 254) || !seen.add(ip)) continue
                 // Mobile carrier interfaces are not reachable from a viewer; hide them.
-                if (name.startsWith("rmnet") || name.startsWith("ccmni") || name.startsWith("pdp")) continue
+                // 192.0.0.0/29 is the carrier's IPv4-over-IPv6 (464XLAT) address, e.g. on "v4-rmnet2".
+                if (name.contains("rmnet") || name.startsWith("ccmni") || name.startsWith("pdp") ||
+                    (o[0] == 192 && o[1] == 0 && o[2] == 0)) continue
                 val tunnel = name.startsWith("tun") || name.startsWith("wg") || name.startsWith("tailscale") ||
                     name.startsWith("ppp") || name.startsWith("ipsec")
                 val cgnat = o[0] == 100 && o[1] in 64..127
