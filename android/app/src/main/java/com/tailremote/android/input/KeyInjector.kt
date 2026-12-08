@@ -25,7 +25,7 @@ class KeyInjector(private val service: AccessibilityService) {
     private var metaChord = false
     private val charMap: KeyCharacterMap by lazy { KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD) }
 
-    fun key(code: String, down: Boolean) {
+    fun key(code: String, down: Boolean, modifiers: Int = 0) {
         val keyCode = keyCodeFor(code) ?: return
         if (down) held += keyCode else held -= keyCode
 
@@ -41,6 +41,8 @@ class KeyInjector(private val service: AccessibilityService) {
         }
         metaChord = true
         var meta = metaState()
+        // The viewer reports Caps Lock as a flag; it is a toggle, not a key we see held.
+        if (modifiers and MODIFIER_CAPS_LOCK != 0) meta = meta or KeyEvent.META_CAPS_LOCK_ON
         if (meta and KeyEvent.META_META_ON != 0 && keyCode in KeyEvent.KEYCODE_A..KeyEvent.KEYCODE_Z) {
             // Cmd+C / Cmd+V from a Mac viewer mean Ctrl+C / Ctrl+V on Android.
             meta = (meta and (KeyEvent.META_META_ON or KeyEvent.META_META_LEFT_ON or KeyEvent.META_META_RIGHT_ON).inv()) or
@@ -237,6 +239,8 @@ class KeyInjector(private val service: AccessibilityService) {
     }
 
     private companion object {
+        /** Bit the web viewer sets in a key event's `modifiers` while Caps Lock is on. */
+        private const val MODIFIER_CAPS_LOCK = 16
         val KEYS = mapOf(
             "Enter" to KeyEvent.KEYCODE_ENTER, "NumpadEnter" to KeyEvent.KEYCODE_NUMPAD_ENTER,
             "Space" to KeyEvent.KEYCODE_SPACE, "Tab" to KeyEvent.KEYCODE_TAB,

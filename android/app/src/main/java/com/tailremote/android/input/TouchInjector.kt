@@ -63,7 +63,8 @@ class TouchInjector(private val service: AccessibilityService, private val handl
     /** Drops queued work and lifts any finger that is down. */
     fun reset() {
         queue.clear()
-        if (touching || strokes != null) {
+        // A segment in flight may be the one that plants the finger; it still needs its lift.
+        if (touching || strokes != null || inFlight) {
             touching = false
             queue += Op.Up
             pump()
