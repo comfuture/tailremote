@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  canPerformGestures: taps, drags, scrolls and pinches from the viewer's mouse.
+  flagInputMethodEditor (Android 13+): type into the focused field like a keyboard.
+  canRetrieveWindowContent: edit the focused field directly on Android 8-12.
+-->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagInputMethodEditor"
+    android:canPerformGestures="true"
+    android:canRetrieveWindowContent="true"
+    android:description="@string/accessibility_description"
+    android:notificationTimeout="200"
+    android:settingsActivity="com.tailremote.android.MainActivity" />
