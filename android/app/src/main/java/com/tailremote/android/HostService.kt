@@ -49,9 +49,9 @@ class HostService : Service(), Host.Listener {
         @Suppress("DEPRECATION")
         val data = intent.getParcelableExtra<Intent>(EXTRA_RESULT_DATA)
         try {
-            requireNotNull(data) { "Screen capture was not granted" }
+            requireNotNull(data) { getString(R.string.error_capture_denied) }
             val manager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-            val projection = requireNotNull(manager.getMediaProjection(resultCode, data)) { "Screen capture was not granted" }
+            val projection = requireNotNull(manager.getMediaProjection(resultCode, data)) { getString(R.string.error_capture_denied) }
             val created = Host(this, this)
             created.start(projection)
             host = created

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">TailRemote</string>
+    <string name="app_name" translatable="false">TailRemote</string>
     <string name="accessibility_label">TailRemote remote control</string>
     <string name="accessibility_description">Lets a viewer you have given your TailRemote passcode control this device: taps, swipes, scrolling, Back/Home and typing. TailRemote does not read or store screen content through this service.</string>
 
@@ -13,6 +13,7 @@
     <string name="action_start">Start sharing</string>
     <string name="action_stop">Stop sharing</string>
     <string name="start_failed">Could not start sharing: %s</string>
+    <string name="error_capture_denied">Screen capture was not allowed.</string>
 
     <string name="section_connect">Connect from a browser</string>
     <string name="connect_hint">Open one of these links on another device on the same Tailscale network, VPN or Wi-Fi. The link contains the passcode.</string>
