@@ -79,6 +79,7 @@ class Host(context: Context, private val listener: Listener) : Session.Callbacks
         } catch (e: Exception) {
             streamer.stop()
             screen = null
+            audio = null
             throw e
         }
         maintenance = Executors.newSingleThreadScheduledExecutor { Thread(it, "host-maintenance").apply { isDaemon = true } }
