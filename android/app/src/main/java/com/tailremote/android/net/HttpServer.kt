@@ -340,6 +340,8 @@ class HttpServer {
         }
         head.append("Content-Length: ").append(length).append("\r\n")
         head.append("X-Content-Type-Options: nosniff\r\n")
+        // The viewer drives a device; no other page may embed it (clickjacking).
+        if (!response.headers.containsKey("X-Frame-Options")) head.append("X-Frame-Options: DENY\r\n")
         head.append("Connection: ").append(if (keepAlive) "keep-alive" else "close").append("\r\n\r\n")
         try {
             output.write(head.toString().toByteArray(Charsets.ISO_8859_1))

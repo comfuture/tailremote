@@ -1,6 +1,7 @@
 package com.tailremote.android.host
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.os.Build
 import android.provider.Settings
 import com.tailremote.android.net.DirectNetwork
@@ -28,6 +29,19 @@ class HostSettings(context: Context) {
         prefs.edit().putString("token", next).apply()
         return next
     }
+
+    /**
+     * Calls [onChange] (on the main thread) whenever the passcode is replaced. Keep the returned
+     * handle and pass it to [stopObserving]; the preferences only hold it weakly.
+     */
+    fun observeToken(onChange: () -> Unit): SharedPreferences.OnSharedPreferenceChangeListener {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key -> if (key == "token") onChange() }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        return listener
+    }
+
+    fun stopObserving(listener: SharedPreferences.OnSharedPreferenceChangeListener) =
+        prefs.unregisterOnSharedPreferenceChangeListener(listener)
 
     /** Longest side of the encoded stream in pixels; the screen is scaled down to fit. */
     var maxLongSide: Int

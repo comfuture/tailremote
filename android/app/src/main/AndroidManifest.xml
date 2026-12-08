@@ -9,6 +9,10 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Optional: system audio for viewers that turn sound on (Android 10+). -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Received files go to the shared Downloads folder; Android 10+ uses MediaStore instead. -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
 
     <application
         android:allowBackup="false"
