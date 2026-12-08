@@ -60,6 +60,9 @@ class Host(context: Context, private val listener: Listener) : Session.Callbacks
     private val main = Handler(Looper.getMainLooper())
     private var maintenance: ScheduledExecutorService? = null
     private var wakeLock: PowerManager.WakeLock? = null
+    private var tokenObserver: android.content.SharedPreferences.OnSharedPreferenceChangeListener? = null
+    private val admission = Any()
+    @Volatile private var stopped = false
 
     @Volatile private var screen: ScreenStreamer? = null
     @Volatile private var audio: AudioStreamer? = null
@@ -82,11 +85,20 @@ class Host(context: Context, private val listener: Listener) : Session.Callbacks
             audio = null
             throw e
         }
-        maintenance = Executors.newSingleThreadScheduledExecutor { Thread(it, "host-maintenance").apply { isDaemon = true } }
+        val worker = Executors.newSingleThreadScheduledExecutor { Thread(it, "host-maintenance").apply { isDaemon = true } }
             .also { it.scheduleWithFixedDelay(::maintain, 1, 1, TimeUnit.SECONDS) }
+        maintenance = worker
+        // A WebRTC session never shows its cookie again, so a new passcode must end the old ones.
+        tokenObserver = settings.observeToken {
+            try { worker.execute(::revokeSessions) } catch (_: Exception) {}
+        }
     }
 
     fun stop() {
+        // Close admission first so an offer still in flight cannot add a session after the drain.
+        synchronized(admission) { stopped = true }
+        tokenObserver?.let(settings::stopObserving)
+        tokenObserver = null
         maintenance?.shutdownNow()
         maintenance = null
         server.stop()
@@ -114,6 +126,12 @@ class Host(context: Context, private val listener: Listener) : Session.Callbacks
         }
     }
 
+    private fun revokeSessions() {
+        val revoked = sessions.keys.toList().mapNotNull { sessions.remove(it) }
+        for (session in revoked) session.close()
+        if (revoked.isNotEmpty()) sessionsChanged()
+    }
+
     private fun sessionsChanged() {
         ratesChanged()
         updateWakeLock()
@@ -124,7 +142,7 @@ class Host(context: Context, private val listener: Listener) : Session.Callbacks
     /** Keeps the screen on while someone is viewing; a dark screen captures as black. */
     @Synchronized
     private fun updateWakeLock() {
-        val wanted = sessions.isNotEmpty()
+        val wanted = !stopped && sessions.isNotEmpty()
         val held = wakeLock
         if (wanted && held == null) {
             val power = appContext.getSystemService(Context.POWER_SERVICE) as PowerManager
@@ -148,6 +166,7 @@ class Host(context: Context, private val listener: Listener) : Session.Callbacks
     override fun detach(session: Session) {
         screen?.removeSink(session)
         audio?.removeSink(session)
+        InputService.instance?.release(session.id)
     }
 
     override fun setAudio(session: Session, enabled: Boolean) {
@@ -169,7 +188,7 @@ class Host(context: Context, private val listener: Listener) : Session.Callbacks
     }
 
     override fun input(session: Session, message: String) {
-        InputService.instance?.receive(message)
+        InputService.instance?.receive(session.id, message)
     }
 
     override fun startBitrate(fps: Int): Int {
@@ -399,16 +418,27 @@ class Host(context: Context, private val listener: Listener) : Session.Callbacks
         if (streamer == null || body.getString("displayID") != DISPLAY_ID) {
             return replyError(res, "Display unavailable", 404)
         }
-        if (sessions.size >= MAX_SESSIONS) return replyError(res, "Host session limit reached", 429)
         val owner = req.remoteAddress
         val ip = DirectNetwork.resolveHostIp(req.header("Host"), owner)
         if (ip.isEmpty()) return replyError(res, "No active IPv4 interface available for Direct Network.", 500)
 
         val id = UUID.randomUUID().toString()
-        val session = Session(id, owner, ip, this, fps.coerceAtMost(streamer.geometry.refreshRate), cap)
-        sessions[id] = session
+        // Check the limit and take the slot in one step; offers arrive on parallel workers.
+        val session = synchronized(admission) {
+            if (stopped) return replyError(res, "Display unavailable", 404)
+            if (sessions.size >= MAX_SESSIONS) return replyError(res, "Host session limit reached", 429)
+            Session(id, owner, ip, this, fps.coerceAtMost(streamer.geometry.refreshRate), cap).also { sessions[id] = it }
+        }
         try {
             val sdp = session.answer(body.getString("sdp"), body.optBoolean("audio", false))
+            if (stopped) {
+                // The host shut down while this offer was negotiating; undo what it attached.
+                sessions.remove(id)
+                session.close()
+                detach(session)
+                updateWakeLock()
+                return replyError(res, "Display unavailable", 404)
+            }
             lastSessionError = ""
             sessionsChanged()
             reply(res, JSONObject().put("sessionID", id).put("sdp", sdp))
@@ -561,6 +591,12 @@ class Host(context: Context, private val listener: Listener) : Session.Callbacks
         }
         val name = requested.substringAfterLast('/').substringAfterLast('\\')
             .filter { it >= ' ' && it !in "<>:\"|?*" }.trim().trim('.').take(160).ifEmpty { "file" }
+        // Android has no Desktop and cannot put a file on the clipboard; say so rather than
+        // report a place the file did not go.
+        val destination = req.header("X-Destination").lowercase(Locale.ROOT)
+        if (destination == "desktop" || destination == "clipboard") {
+            return replyError(res, "This device can only receive files into Downloads.", 400)
+        }
         var bytes = 0L
         var ok = false
         val target = openDownload(name)
@@ -594,7 +630,15 @@ class Host(context: Context, private val listener: Listener) : Session.Callbacks
             }
             val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
                 ?: throw IllegalStateException("Downloads folder unavailable")
-            val stream = resolver.openOutputStream(uri) ?: throw IllegalStateException("Downloads folder unavailable")
+            val stream = try {
+                resolver.openOutputStream(uri)
+            } catch (_: Exception) {
+                null
+            }
+            if (stream == null) {
+                resolver.delete(uri, null, null)
+                throw IllegalStateException("Downloads folder unavailable")
+            }
             return Download(name, stream) { ok ->
                 if (ok) {
                     resolver.update(uri, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
@@ -603,7 +647,14 @@ class Host(context: Context, private val listener: Listener) : Session.Callbacks
                 }
             }
         }
-        val dir = File(appContext.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "TailRemote").apply { mkdirs() }
+        // Android 8-9: the shared Downloads folder needs the storage permission.
+        check(appContext.checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            "Allow storage access in the TailRemote app on the device to receive files."
+        }
+        @Suppress("DEPRECATION")
+        val downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+        val dir = File(downloads, "TailRemote").apply { mkdirs() }
         var file = File(dir, name)
         var n = 1
         while (file.exists()) {

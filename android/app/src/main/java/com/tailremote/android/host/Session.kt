@@ -79,9 +79,9 @@ class Session(
             remotePwd = pwd
             offered = true
             val stats = rtc.stats()
-            // 64xx = High, 4dxx = Main; anything else is treated as Constrained Baseline.
-            val profile = stats?.profileLevelId.orEmpty().lowercase()
-            highProfile = profile.startsWith("64") || profile.startsWith("4d")
+            // Only a High (64xx) answer may get High; Main and Baseline viewers get the encoder's
+            // default Baseline stream, which every H.264 decoder accepts.
+            highProfile = stats?.profileLevelId.orEmpty().lowercase().startsWith("64")
             target.set(min(host.startBitrate(fps), max(MIN_BITRATE, maxBitrate)))
             host.attachVideo(this)
             host.setAudio(this, audio && stats?.audioEnabled == true)
