@@ -169,6 +169,9 @@ open ~/Applications/TailRemote.app
 
 # Windows (CMake 3.24+ / Visual Studio 2022 Build Tools)
 .\windows\build.ps1 -Architecture x64
+
+# Android host (JDK 17 / Android SDK + NDK) - see android/README.md
+cd android && ./gradlew :app:assembleDebug
 ```
 
 See **[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)** for Apple notarization (`macos/release.sh`), benchmark harness, and E2E test instructions.
