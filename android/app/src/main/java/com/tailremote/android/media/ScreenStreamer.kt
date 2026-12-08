@@ -83,7 +83,6 @@ class ScreenStreamer(
     private var scratch: ByteBuffer = ByteBuffer.allocateDirect(256 * 1024)
     private var lastRtp = 0
     private var keyframeWanted = false
-    private var keyframeRequestedAt = 0L
     private var kickStage = 0
     private var restartAttempts = 0
 
@@ -158,11 +157,11 @@ class ScreenStreamer(
 
     fun requestKeyframe() {
         handler.post {
-            keyframeWanted = true
-            keyframeRequestedAt = SystemClock.elapsedRealtime()
-            kickStage = 0
             forceSyncFrame()
-            handler.removeCallbacks(keyframeWatchdog)
+            // Repeated requests must not push back the recovery already counting down.
+            if (keyframeWanted || codec == null) return@post
+            keyframeWanted = true
+            kickStage = 0
             handler.postDelayed(keyframeWatchdog, KEYFRAME_WATCHDOG_MS)
         }
     }
@@ -215,9 +214,11 @@ class ScreenStreamer(
         val g = geometry
         val fps = targetFps
         val bitrate = targetBitrate
+        var created: MediaCodec? = null
+        var surface: Surface? = null
         try {
-            val created = createCodec(g, fps, bitrate, high)
-            val surface = created.createInputSurface()
+            created = createCodec(g, fps, bitrate, high)
+            surface = created.createInputSurface()
             created.start()
             codec = created
             inputSurface = surface
@@ -232,6 +233,11 @@ class ScreenStreamer(
         } catch (e: Exception) {
             Log.e(TAG, "Encoder start failed", e)
             error = "Encoder unavailable: ${e.message ?: e.javaClass.simpleName}"
+            if (codec == null) {
+                // Failed before the encoder was adopted: stopEncoder() does not know about it yet.
+                try { created?.release() } catch (_: Exception) {}
+                try { surface?.release() } catch (_: Exception) {}
+            }
             stopEncoder()
             scheduleRestart()
         }
@@ -289,6 +295,7 @@ class ScreenStreamer(
     private fun stopEncoder() {
         handler.removeCallbacks(keyframeWatchdog)
         handler.removeCallbacks(restartRunnable)
+        keyframeWanted = false // a new encoder always opens with a keyframe
         val old = codec ?: return
         codec = null
         try { virtualDisplay?.surface = null } catch (_: Exception) {}

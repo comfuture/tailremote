@@ -31,46 +31,64 @@ class AudioStreamer(private val context: Context, private val projection: MediaP
     }
 
     private val sinks = CopyOnWriteArrayList<Sink>()
-    private var thread: Thread? = null
-    @Volatile private var running = false
+    /** One capture run. Its own stop flag keeps a stopping worker apart from its replacement. */
+    private class Worker {
+        @Volatile var running = true
+        lateinit var thread: Thread
+    }
+
+    private var worker: Worker? = null
 
     val available: Boolean
         get() = Build.VERSION.SDK_INT >= 29 &&
             context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
-    @Synchronized
     fun addSink(sink: Sink) {
-        if (!available) return
-        sinks.addIfAbsent(sink)
-        if (thread == null && Build.VERSION.SDK_INT >= 29) {
-            running = true
-            thread = Thread({ capture() }, "audio-capture").apply { start() }
+        if (!available || Build.VERSION.SDK_INT < 29) return
+        synchronized(this) {
+            sinks.addIfAbsent(sink)
+            if (worker == null) {
+                val next = Worker()
+                next.thread = Thread({ capture(next) }, "audio-capture")
+                worker = next
+                next.thread.start()
+            }
         }
     }
 
-    @Synchronized
     fun removeSink(sink: Sink) {
-        sinks.remove(sink)
-        if (sinks.isEmpty()) stopThread()
+        val stopping = synchronized(this) {
+            sinks.remove(sink)
+            if (sinks.isEmpty()) detachWorker() else null
+        }
+        join(stopping)
     }
 
-    @Synchronized
     fun stop() {
-        sinks.clear()
-        stopThread()
+        val stopping = synchronized(this) {
+            sinks.clear()
+            detachWorker()
+        }
+        join(stopping)
     }
 
-    private fun stopThread() {
-        running = false
-        val t = thread ?: return
-        thread = null
+    /** Signals the current worker to finish. Call with the monitor held; join outside it. */
+    private fun detachWorker(): Worker? {
+        val current = worker ?: return null
+        current.running = false
+        worker = null
+        return current
+    }
+
+    private fun join(stopping: Worker?) {
+        val t = stopping?.thread ?: return
         if (t !== Thread.currentThread()) {
             try { t.join(1000) } catch (_: InterruptedException) {}
         }
     }
 
     @TargetApi(29)
-    private fun capture() {
+    private fun capture(self: Worker) {
         var record: AudioRecord? = null
         var encoder: MediaCodec? = null
         try {
@@ -106,14 +124,14 @@ class AudioStreamer(private val context: Context, private val projection: MediaP
             val info = MediaCodec.BufferInfo()
             var rtp = 0
             var ptsUs = 0L
-            while (running) {
+            while (self.running) {
                 var filled = 0
-                while (filled < FRAME_BYTES && running) {
+                while (filled < FRAME_BYTES && self.running) {
                     val got = record.read(pcm, filled, FRAME_BYTES - filled)
                     if (got <= 0) return
                     filled += got
                 }
-                if (!running) break
+                if (!self.running) break
                 val inIndex = encoder.dequeueInputBuffer(20_000)
                 if (inIndex >= 0) {
                     encoder.getInputBuffer(inIndex)?.apply { clear(); put(pcm, 0, FRAME_BYTES) }
@@ -139,8 +157,9 @@ class AudioStreamer(private val context: Context, private val projection: MediaP
             try { record?.release() } catch (_: Exception) {}
             try { encoder?.stop() } catch (_: Exception) {}
             try { encoder?.release() } catch (_: Exception) {}
+            // Died on its own (capture refused, encoder error): let the next viewer start a new one.
             synchronized(this) {
-                if (thread === Thread.currentThread()) thread = null
+                if (worker === self) worker = null
             }
         }
     }
