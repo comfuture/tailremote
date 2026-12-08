@@ -115,10 +115,16 @@ class ScreenStreamer(
         val g = geometry
         // Android 14+ requires the callback before the virtual display exists.
         projection.registerCallback(projectionCallback, handler)
-        virtualDisplay = projection.createVirtualDisplay(
-            "TailRemote", g.width, g.height, g.densityDpi,
-            DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, null, null, handler,
-        )
+        try {
+            virtualDisplay = projection.createVirtualDisplay(
+                "TailRemote", g.width, g.height, g.densityDpi,
+                DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, null, null, handler,
+            ) ?: throw IllegalStateException("Screen capture is unavailable")
+        } catch (e: Exception) {
+            // Do not leave the callback and the encoder thread behind a capture that never began.
+            stop()
+            throw e
+        }
         displayManager.registerDisplayListener(displayListener, handler)
     }
 
