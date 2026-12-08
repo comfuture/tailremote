@@ -76,6 +76,14 @@ hardware keyboard inside text fields. On Android 8-12 the service edits the focu
 directly, which covers text, Backspace/Delete, Enter and cursor movement but not app
 shortcuts.
 
+## Languages
+
+The default language is English (`res/values/strings.xml`), with Korean in
+`res/values-ko/strings.xml`. The app follows the system language, and on Android 13+ it can be
+set per app in the system settings (`res/xml/locales_config.xml`). To add a language, copy
+`strings.xml` into `res/values-<code>/`, translate it, and list the code in `locales_config.xml`;
+`./gradlew :app:lintDebug` fails on missing translations.
+
 ## Layout
 
 ```
