@@ -25,6 +25,13 @@ Requires CMake 3.24+ and Visual Studio 2022 Build Tools. See [windows/README.md]
 .\windows\build.ps1 -Architecture x64
 ```
 
+### Android
+Requires JDK 17, Android SDK Platform 36, NDK 28.2.13676358 and CMake 3.22.1. See [android/README.md](../android/README.md) for setup, permissions and the input mapping:
+
+```sh
+cd android && ./gradlew :app:assembleDebug
+```
+
 ### Slim WebRTC Source Build (macOS Benchmark / Receiver Harness Only)
 Production macOS and Windows builds use the in-tree C `tailrtc/` engine. If you want to run the macOS head-to-head `MediaTransport` benchmark against libwebrtc M158 as a reference receiver:
 
