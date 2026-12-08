@@ -42,7 +42,8 @@ in sync by hand.
 Android has no `tailscale serve`, so the app implements the hosts' **Direct Network** mode
 only: plain HTTP on port `7444` on every interface, protected by a passcode. A link carries the
 passcode once (`?token=...`) and the browser then keeps a cookie. Five wrong passcodes per
-minute lock an address out, and the passcode can be rotated from the app.
+minute lock an address out. Rotating the passcode in the app also disconnects every viewer that
+is connected at that moment.
 
 With the Tailscale app connected, the `100.x` address listed as **VPN** is reachable from the
 rest of the tailnet, and WireGuard already encrypts that traffic. On an ordinary LAN the page
@@ -115,11 +116,16 @@ app/src/main/java/com/tailremote/android/
   system UI.
 - Clipboard: the viewer can set the device clipboard at any time, but Android 10+ only lets
   the app read it while TailRemote is in the foreground.
-- Uploaded files are saved to `Downloads/TailRemote`.
+- Files can only be received into `Downloads/TailRemote`; the viewer's Desktop and Clipboard
+  drop targets are refused. Android 8-9 needs the storage permission the app asks for.
+- One viewer controls at a time: whoever clicks or types takes over, and a viewer that
+  disconnects mid-drag has its touch released.
+- The stream is not constrained to the H.264 level a viewer advertises (browsers decode above
+  it in practice); viewers that negotiate anything below High profile get Baseline.
 
 ## Verification status
 
 Verified on an API 36 emulator and a Galaxy S24+ with Chrome as the viewer: authentication, video, audio packets,
 late-joining viewers on a still screen, tap, drag, fling, scroll, pinch, Back, text and key
-entry. Not yet exercised: rotation while streaming, file upload, the Android 8-12 keyboard
-fallback.
+entry, file upload, control hand-over between two viewers, and passcode rotation. Not yet
+exercised: rotation while streaming and the Android 8-12 keyboard and storage paths.
