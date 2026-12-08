@@ -30,6 +30,8 @@
     <string name="control_off">Off. Viewers can watch but not control. Enable TailRemote under Accessibility.</string>
     <string name="action_accessibility">Open accessibility settings</string>
 
+    <string name="show_cursor">Show the viewer\'s mouse pointer on this screen</string>
+
     <string name="section_audio">Sound</string>
     <string name="audio_on">Viewers can turn on media sound.</string>
     <string name="audio_off">Allow audio recording to send media sound to viewers.</string>

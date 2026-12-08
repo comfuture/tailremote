@@ -12,6 +12,7 @@ import android.util.DisplayMetrics
 import android.view.Display
 import android.view.ViewConfiguration
 import android.view.accessibility.AccessibilityEvent
+import com.tailremote.android.host.HostSettings
 import org.json.JSONObject
 import kotlin.math.abs
 import kotlin.math.max
@@ -29,12 +30,15 @@ import kotlin.math.sign
  *  - wheel / trackpad -> a one-finger scroll that stays down while the wheel keeps turning
  *  - pinch (magnify)  -> a two-finger pinch around the pointer
  *  - keys and text    -> see [KeyInjector]
+ *  - mouse position   -> a translucent on-screen circle, see [CursorOverlay]
  */
 class InputService : AccessibilityService() {
 
     private val main = Handler(Looper.getMainLooper())
     private lateinit var touch: TouchInjector
     private lateinit var keys: KeyInjector
+    private lateinit var cursor: CursorOverlay
+    private lateinit var settings: HostSettings
     private var slop = 24f
     private var density = 2f
 
@@ -54,6 +58,8 @@ class InputService : AccessibilityService() {
         super.onServiceConnected()
         touch = TouchInjector(this, main)
         keys = KeyInjector(this)
+        cursor = CursorOverlay(this, main)
+        settings = HostSettings(this)
         slop = ViewConfiguration.get(this).scaledTouchSlop.toFloat()
         density = resources.displayMetrics.density
         instance = this
@@ -61,6 +67,7 @@ class InputService : AccessibilityService() {
 
     override fun onUnbind(intent: android.content.Intent?): Boolean {
         if (instance === this) instance = null
+        if (::cursor.isInitialized) cursor.hide()
         return super.onUnbind(intent)
     }
 
@@ -100,6 +107,7 @@ class InputService : AccessibilityService() {
             lastPointerSeq = 0
             touch.reset()
             keys.release()
+            cursor.hide()
         }
     }
 
@@ -128,6 +136,13 @@ class InputService : AccessibilityService() {
         val button = e.optInt("button", 0)
         if (button !in 0..2) return
         val mask = 1 shl button
+        // The left button is the finger; show it as pressed from "down" until "up".
+        val held = when (action) {
+            "down" -> button == 0 || dragging
+            "up" -> dragging && button != 0
+            else -> dragging
+        }
+        showCursor(point, held)
         when (action) {
             "down" -> {
                 if (buttons and mask != 0) return
@@ -160,6 +175,7 @@ class InputService : AccessibilityService() {
         if (dragging || pinching) return
         if (scrolling && !touch.touching) scrolling = false // the system cancelled our finger
         val start = point(e) ?: return
+        showCursor(start, false)
         // Wheel deltas are CSS pixels on the viewer; treat them as dp so one notch feels natural.
         var dx = -e.optDouble("dx", 0.0).toFloat().coerceIn(-2000f, 2000f) * density
         var dy = -e.optDouble("dy", 0.0).toFloat().coerceIn(-2000f, 2000f) * density
@@ -186,6 +202,10 @@ class InputService : AccessibilityService() {
             // Lifting only after the wheel rests leaves the finger still, so nothing flings.
             main.postDelayed(endScroll, SCROLL_IDLE_MS)
         }
+    }
+
+    private fun showCursor(point: PointF, pressed: Boolean) {
+        if (settings.showCursor) cursor.moveTo(point.x, point.y, pressed) else cursor.hide()
     }
 
     private fun finishScroll() {

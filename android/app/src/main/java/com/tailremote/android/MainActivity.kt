@@ -16,6 +16,7 @@ import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.TextView
@@ -74,6 +75,10 @@ class MainActivity : Activity() {
         }
         audioButton.setOnClickListener {
             requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQUEST_AUDIO)
+        }
+        findViewById<CheckBox>(R.id.showCursor).apply {
+            isChecked = settings.showCursor
+            setOnCheckedChangeListener { _, checked -> settings.showCursor = checked }
         }
         setUpQuality()
     }
