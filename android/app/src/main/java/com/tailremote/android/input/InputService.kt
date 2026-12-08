@@ -42,6 +42,8 @@ class InputService : AccessibilityService() {
     private var slop = 24f
     private var density = 2f
 
+    /** The viewer whose keys, buttons and gestures are currently held; null when idle. */
+    private var owner: String? = null
     private var buttons = 0
     private var lastPointerSeq = 0L
     private var dragging = false
@@ -79,8 +81,11 @@ class InputService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
     override fun onInterrupt() {}
 
-    /** Entry point for DataChannel input messages; safe to call from any thread. */
-    fun receive(message: String) {
+    /**
+     * Entry point for DataChannel input messages; safe to call from any thread.
+     * [source] identifies the viewer session, so two viewers cannot continue each other's drag.
+     */
+    fun receive(source: String, message: String) {
         if (message.length > 8192) return
         val event = try {
             JSONObject(message)
@@ -89,34 +94,67 @@ class InputService : AccessibilityService() {
         }
         main.post {
             try {
-                dispatch(event)
+                dispatch(source, event)
             } catch (_: Exception) {
                 // A malformed event must never take the service down.
             }
         }
     }
 
-    /** Lifts every finger and forgets held keys when the controlling viewer goes away. */
+    /** Lifts every finger and forgets held keys once no viewer is left. */
     fun releaseAll() {
         main.post {
-            main.removeCallbacks(endScroll)
-            scrolling = false
-            pinching = false
-            dragging = false
-            buttons = 0
-            lastPointerSeq = 0
-            touch.reset()
-            keys.release()
-            cursor.hide()
+            owner = null
+            resetState()
         }
     }
 
-    private fun dispatch(e: JSONObject) {
+    /** Releases whatever [source] was holding when that viewer disconnects. */
+    fun release(source: String) {
+        main.post {
+            if (owner != source) return@post
+            owner = null
+            resetState()
+        }
+    }
+
+    private fun resetState() {
+        main.removeCallbacks(endScroll)
+        scrolling = false
+        pinching = false
+        dragging = false
+        buttons = 0
+        lastPointerSeq = 0
+        touch.reset()
+        keys.release()
+        cursor.hide()
+    }
+
+    private fun dispatch(source: String, e: JSONObject) {
         val action = e.optString("action")
-        when (e.optString("type")) {
+        val type = e.optString("type")
+        if (source != owner) {
+            val hover = type == "pointer" && action == "move" && e.optInt("buttons", 0) == 0
+            if (hover) {
+                // Another viewer just pointing: show it unless the controller is mid-gesture.
+                if (!dragging && !scrolling && !pinching) point(e)?.let { showCursor(it, false) }
+                return
+            }
+            val starts = when (type) {
+                "pointer", "key" -> action == "down"
+                "magnify" -> e.optString("phase") == "begin"
+                "text", "wheel" -> true
+                else -> false
+            }
+            // The tail of a gesture this viewer began before losing control means nothing now.
+            if (!starts) return
+            resetState()
+            owner = source
+        }
+        when (type) {
             "key" -> when (action) {
-                "down" -> keys.key(e.optString("code"), true)
-                "up" -> keys.key(e.optString("code"), false)
+                "down" -> keys.key(e.optString("code"), true, e.optInt("modifiers", 0))
+                "up" -> keys.key(e.optString("code"), false, e.optInt("modifiers", 0))
             }
             "text" -> keys.text(e.optString("text"))
             "pointer" -> pointer(e, action)
